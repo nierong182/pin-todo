@@ -1,0 +1,3 @@
+# 运行时仅依赖 Python 标准库（tkinter），无需安装任何包。
+# 仅打包 EXE 时需要：
+pyinstaller>=5.0
