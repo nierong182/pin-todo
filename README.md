@@ -178,7 +178,7 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed --name "PinTodo" 
 python -m unittest discover -s tests -v
 ```
 
-共 29 项测试，覆盖：
+共 30 项测试，覆盖：
 - 数据模型、旧格式兼容、损坏文件隔离、原子写入与备份
 - 条目置顶排序、完成状态、撤销恢复、清除已完成、编辑文本
 - 配置校验、旧配色迁移、旧窗口尺寸迁移

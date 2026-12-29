@@ -967,7 +967,6 @@ class PinTodoApp:
         self._placeholder_text = "添加待办，回车确认"
         self._closing = False
         self._save_error_shown = False
-        self._text_labels: list[tk.Label] = []
         self._maximized = False
         self._normal_geometry = ""
         self._drag_offset: Optional[tuple[int, int]] = None
@@ -1268,7 +1267,6 @@ class PinTodoApp:
     def _build_ui(self) -> None:
         c = self.colors
         self._light_dots = []
-        self._text_labels = []
         self.main_frame = tk.Frame(
             self.root, bg=c["bg"], padx=self._px(14), pady=self._px(10)
         )
@@ -1592,22 +1590,17 @@ class PinTodoApp:
 
     def _on_canvas_configure(self, event) -> None:
         self.canvas.itemconfigure(self._canvas_window, width=event.width)
-        wrap = max(self._px(140), event.width - self._px(86))
-        for label in list(self._text_labels):
-            try:
-                if label.winfo_exists():
-                    label.config(wraplength=wrap)
-            except tk.TclError:
-                pass
 
     def _calc_wrap(self) -> int:
+        """初始估算换行宽度；实际渲染后由 text_frame 的 <Configure> 精确同步。"""
         try:
             width = self.canvas.winfo_width()
         except tk.TclError:
             width = 0
         if width <= 1:
             width = self._px(380)
-        return max(self._px(140), width - self._px(86))
+        # 预留：复选框 + 图钉 + 删除按钮 + 卡片内边距
+        return max(self._px(100), width - self._px(116))
 
     def _on_mousewheel(self, event) -> None:
         try:
@@ -1652,7 +1645,6 @@ class PinTodoApp:
 
         for widget in self.list_frame.winfo_children():
             widget.destroy()
-        self._text_labels.clear()
 
         pending, done = self.store.counts()
         self.stats_label.config(text=f"待办 {pending} · 已完成 {done}")
@@ -1774,7 +1766,16 @@ class PinTodoApp:
         )
         label.pack(anchor=tk.W, fill=tk.X)
         label.bind("<Double-Button-1>", lambda e, i=item.id: self._edit_todo(i))
-        self._text_labels.append(label)
+
+        # 根据文本区域实际宽度精确设置换行，避免文字被右侧图钉/删除按钮遮挡
+        def _sync_wrap(event, lbl=label):
+            if event.width > 1:
+                try:
+                    lbl.config(wraplength=max(self._px(60), event.width))
+                except tk.TclError:
+                    pass
+
+        text_frame.bind("<Configure>", _sync_wrap)
 
         if item.completed and item.completed_at:
             try:

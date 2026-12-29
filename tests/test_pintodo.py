@@ -499,6 +499,55 @@ class AppSmokeTests(unittest.TestCase):
         saved = load_config(config_file)
         self.assertEqual(saved["layout_version"], 2)
 
+    def test_long_text_not_covered_by_pin_button(self):
+        data_file = self.dir / "data.json"
+        config_file = self.dir / "config.json"
+        app = pintodo.PinTodoApp(
+            data_file=data_file, config_file=config_file, enable_tray=False
+        )
+        try:
+            app.root.update()
+            app._on_entry_focus_in()
+            app.entry.insert(
+                0,
+                "这是一条非常非常长的待办事项内容，用来测试图钉按钮是否会遮挡右侧文字，"
+                "再加一些内容确保换行足够长",
+            )
+            app._add_todo()
+            app.root.update()
+
+            card = app.list_frame.winfo_children()[0]
+            content = card.winfo_children()[0]
+            children = content.winfo_children()
+            text_frame = next(w for w in children if w.winfo_class() == "Frame")
+            pin_canvas = next(w for w in children if w.winfo_class() == "Canvas")
+            label = text_frame.winfo_children()[0]
+
+            # 文本换行宽度不超过文本区域，且图钉按钮位于文本区域右侧不重叠
+            self.assertLessEqual(int(label.cget("wraplength")), text_frame.winfo_width())
+            self.assertGreaterEqual(
+                pin_canvas.winfo_x(),
+                text_frame.winfo_x() + text_frame.winfo_width(),
+            )
+
+            # 窄窗口下同样不能遮挡
+            app.root.geometry(f"{app._px(280)}x{app._px(480)}")
+            app.root.update()
+            text_frame = next(
+                w for w in content.winfo_children() if w.winfo_class() == "Frame"
+            )
+            pin_canvas = next(
+                w for w in content.winfo_children() if w.winfo_class() == "Canvas"
+            )
+            label = text_frame.winfo_children()[0]
+            self.assertLessEqual(int(label.cget("wraplength")), text_frame.winfo_width())
+            self.assertGreaterEqual(
+                pin_canvas.winfo_x(),
+                text_frame.winfo_x() + text_frame.winfo_width(),
+            )
+        finally:
+            app._on_close()
+
     def test_theme_picker_opens_and_is_viewable(self):
         data_file = self.dir / "data.json"
         config_file = self.dir / "config.json"
